@@ -1,0 +1,37 @@
+/* Quirky · shared tokens (Week 8 base) */
+:root {
+  --font: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* neutrals */
+  --page: #000000; --surface: #101013; --surface-hover: #16161A; --line: #1F1F25;
+  --track: #26262C; --track-hover: #303038; --tick: #4A4A52; --row-hover: #18181C; --disabled: #3A3A40;
+  --text: #F4F4F6; --dim: rgba(244, 244, 246, .56); --faint: rgba(244, 244, 246, .32); --muted: #8A8A90;
+  --ink: #111111; --block: #0A0A0C;
+
+  /* four families: flat colors (gradients live in quirky.js) */
+  --action: #D946EF; --feedback: #FF2A2A; --input: #DDFF5A; --choose: #3355FF;
+  --magenta: #D946EF; --red: #FF2A2A; --lime: #DDFF5A; --blue: #3355FF;
+
+  /* motion curves (Week 8 + settle) */
+  --body: cubic-bezier(.3, 1.8, .5, 1);
+  --spin: cubic-bezier(.3, 1.5, .5, 1);
+  --pop-ease: cubic-bezier(.3, .8, .4, 1);
+  --settle: cubic-bezier(.2, .7, .3, 1);
+  /* durations */
+  --t-press: 90ms; --t-jump: 380ms; --t-morph-in: 420ms; --t-morph-out: 220ms;
+  --t-turn: 520ms; --t-wiggle: 460ms; --t-pop: 520ms; --t-check: 200ms;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--page); color: var(--text); }
+body { font: 400 16px/24px var(--font); -webkit-font-smoothing: antialiased; }
+svg { overflow: visible; }
+button { font: inherit; color: inherit; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@keyframes wiggle { 0% { rotate: 0deg; } 25% { rotate: -4deg; } 55% { rotate: 3deg; } 80% { rotate: -1deg; } 100% { rotate: 0deg; } }
+@keyframes pop { 0% { transform: none; } 38% { transform: scale(.55) rotate(-14deg); } 72% { transform: scale(1.12) rotate(5deg); } 100% { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quirky · Design Space</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&display=block" rel="stylesheet">
+<link rel="stylesheet" href="shared/quirky.css">
+<link rel="stylesheet" href="shared/topbar.css">
+<style>
+main { padding: calc(var(--bar-h) + 48px) var(--side) 0; }
+</style>
+</head>
+<body>
+<nav class="topbar on" aria-label="Pages and component filter">
+  <p class="tb-title"><a href="index.html">component design</a></p>
+  <div class="filter">
+    <a href="index.html#all">All</a>
+    <a href="index.html#action">Action</a>
+    <a href="index.html#feedback">Feedback</a>
+    <a href="index.html#input">Input</a>
+    <a href="index.html#choose">Choose</a>
+    <a class="ds" href="design-space.html" aria-current="page">Design Space</a>
+  </div>
+</nav>
+<main id="design-space"></main>
+<script src="shared/quirky.js"></script>
+<script src="shared/design-space.js"></script>
+<script>window.Q.designSpace(document.getElementById('design-space'));</script>
+</body>
+</html>

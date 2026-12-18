@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quirky · Component Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&display=block" rel="stylesheet">
+<link rel="stylesheet" href="shared/quirky.css">
+<link rel="stylesheet" href="shared/topbar.css">
+<style>
+:root {
+  --gap: 16px; --pad: 56px; --card-r: 20px; --row: 300px;
+  --mw: min(84vw, 1280px); --mgap: 48px;
+}
+html.locked { overflow: hidden; }
+
+/* ---------- Cover (from quirky-proposal.html) ---------- */
+.cover { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 64px 16px; }
+.cover-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 18px; }
+.cover-cap { margin: 34px 0 0; font: 500 13px/20px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--dim); text-align: center; }
+.cover-hint { margin: 0; font: 500 14px/20px var(--font); color: var(--faint); text-align: center; }
+.stk { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 68px; padding: 0 32px; color: var(--ink, #fff); cursor: default; }
+.stk.ribbon { padding: 0 44px; }
+.stk.cloud { padding: 0 38px; }
+.stk.badge { width: 68px; padding: 0; }
+.stk .lbl { position: relative; font: 800 32px/1 var(--font); letter-spacing: -.01em; white-space: nowrap; }
+.stk.badge .lbl { font-size: 26px; }
+.stk-body { position: absolute; inset: 0; }
+.stk .spin { transform-box: fill-box; transform-origin: center; transition: transform 520ms var(--spin); }
+.stk:not(.badge):hover { animation: wiggle 460ms ease; }
+.stk.badge:hover .spin { transform: rotate(45deg); }
+
+/* ---------- Gallery ---------- */
+.gallery { padding: calc(var(--bar-h) + var(--gap)) var(--side) 160px; }
+.grid { max-width: 1248px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: var(--row); gap: var(--gap);
+  grid-template-areas:
+    "navigation buttons buttons"
+    "navigation loader badges"
+    "navigation selectors list"
+    "menu selectors list"
+    "menu slider slider"
+    "toolbar toolbar text-input"; }
+.card { position: relative; border-radius: var(--card-r); background: var(--surface); cursor: pointer; outline: none; transition: background-color 200ms ease, opacity 240ms ease; }
+.card:hover, .card:focus-visible { background: var(--surface-hover); }
+.card:focus-visible { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--text); }
+.card.dim { opacity: .2; pointer-events: none; }
+.card.open { visibility: hidden; }
+.card-stage { position: absolute; inset: 0; padding: var(--pad); display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: inherit; }
+.card-stage > * { pointer-events: none; }
+
+/* name label, bottom-right inside the padding · two styles to compare (press L) */
+.card-label { position: absolute; right: 20px; bottom: 16px; padding: 3px 10px; border-radius: 4px; background: var(--line); color: var(--text); font: 800 12px/18px var(--font); letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; opacity: 0; transform: translateY(4px); transition: opacity 160ms ease, transform 240ms var(--body); pointer-events: none; }
+.card:hover .card-label, .card:focus-visible .card-label { opacity: 1; transform: none; }
+.label-tip .card-label { padding: 6px 12px; border-radius: 6px; background: var(--text); color: var(--ink); font: 700 13px/18px var(--font); letter-spacing: 0; text-transform: none; }
+.label-tip .card-label::after { content: ''; position: absolute; right: 18px; top: -5px; width: 10px; height: 10px; background: inherit; border-radius: 2px; transform: rotate(45deg); }
+
+/* placeholder cards */
+.ph { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.ph b { display: inline-flex; align-items: center; gap: 10px; font: 700 22px/28px var(--font); color: var(--dim); }
+.ph b i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.ph span { font: 500 12px/18px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+
+/* ---------- Modal ---------- */
+.mroot { position: fixed; inset: 0; z-index: 50; }
+.mroot[hidden] { display: none; }
+.mback { position: absolute; inset: 0; background: rgba(0, 0, 0, .78); }
+.mpanel { position: fixed; top: var(--mgap); left: calc(50% - var(--mw) / 2); width: var(--mw); height: calc(100vh - 2 * var(--mgap)); border-radius: var(--card-r); background: var(--block); overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
+.mscroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; }
+.mghost { position: absolute; left: 0; top: 0; pointer-events: none; }
+.mghost .card-stage { border-radius: 0; }
+.mclose { position: absolute; z-index: 3; top: 20px; right: 20px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: var(--line); cursor: pointer; transition: background-color 200ms ease; }
+.mclose:hover { background: var(--track-hover); animation: wiggle var(--t-wiggle) ease; }
+.mclose:active { transform: scale(1.07, .86); }
+.mclose svg, .mnav svg { width: 16px; height: 16px; fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.mclose:focus-visible, .mnav:focus-visible { outline: 2px dashed var(--text); outline-offset: 3px; }
+/* opened with the mouse: no focus ring on X until the keyboard is used */
+.no-ring .mclose:focus-visible { outline: none; }
+.mnav { position: fixed; z-index: 2; top: calc(50% - 20px); width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--line); cursor: pointer; transition: background-color 200ms ease, opacity 200ms ease; }
+.mnav:hover { background: var(--track-hover); animation: wiggle var(--t-wiggle) ease; }
+.mnav:active { transform: scale(1.07, .86); }
+.mnav.prev { left: calc((100vw - var(--mw)) / 4 - 20px); }
+.mnav.next { right: calc((100vw - var(--mw)) / 4 - 20px); }
+
+/* modal content: first viewport = the design, below = Design Space */
+.m-stage { position: relative; min-height: calc(100vh - 2 * var(--mgap)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 64px 64px; }
+.m-host { transition: opacity 160ms ease; }
+.m-host.out { opacity: 0; }
+.m-restart { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: none; cursor: pointer; outline: none;
+  font: 500 12px/18px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); transition: color 200ms ease, background-color 200ms ease; }
+.m-restart svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--t-turn) var(--spin); }
+.m-restart:hover, .m-restart:focus-visible { color: var(--text); background: var(--surface); }
+.m-restart.spin svg { transform: rotate(360deg); transition-duration: var(--t-turn); }
+.m-restart:focus-visible { outline: 2px dashed var(--text); outline-offset: 2px; }
+.m-meta { position: absolute; top: 28px; left: 40px; display: flex; align-items: baseline; gap: 14px; }
+.m-meta h2 { margin: 0; font: 700 24px/30px var(--font); }
+.m-meta span { font: 500 12px/18px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.m-more { position: absolute; left: 0; right: 0; bottom: 28px; margin: 0; text-align: center; font: 500 12px/18px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+.m-ds { padding: 40px 64px 36px; border-top: 1px solid var(--line); background: var(--block); }
+.ph-big { font: 800 72px/1 var(--font); letter-spacing: -.03em; color: var(--track-hover); }
+</style>
+</head>
+<body>
+
+<header class="cover" id="cover" aria-label="Quirky Sticker System">
+  <div class="cover-row">
+    <span class="stk" data-shape="pill" data-grad="aurora" data-lip data-ink="#fff"><span class="lbl">Quirky</span></span>
+    <span class="stk cloud" data-shape="cloud" data-flat="#FFFFFF" data-lip data-cap data-ink="#111"><span class="lbl">sticker</span></span>
+    <span class="stk" data-shape="block" data-flat="#D946EF" data-jump data-ink="#fff"><span class="lbl">system</span></span>
+  </div>
+  <div class="cover-row">
+    <span class="stk badge" data-shape="asterisk" data-flat="#FFFFFF" data-ink="#111"><span class="lbl">10</span></span>
+    <span class="stk" data-shape="bowtie" data-flat="#FF2A2A" data-ink="#fff"><span class="lbl">components</span></span>
+    <span class="stk" data-shape="ticket" data-flat="#DDFF5A" data-curl data-ink="#111"><span class="lbl">one tone</span></span>
+  </div>
+  <div class="cover-row">
+    <span class="stk" data-shape="wavy" data-flat="#3355FF" data-ink="#fff"><span class="lbl">quiet base,</span></span>
+    <span class="stk ribbon" data-shape="ribbon" data-grad="candy" data-lip data-ink="#111"><span class="lbl">one loud moment</span></span>
+    <span class="stk badge" data-shape="flower" data-flat="#FFFFFF" data-ink="#111"><span class="lbl">!</span></span>
+  </div>
+  <p class="cover-cap">Advanced Interface · Final</p>
+  <p class="cover-hint">Hover the stickers, then scroll for the components</p>
+</header>
+
+<nav class="topbar" id="topbar" aria-label="Component filter">
+  <p class="tb-title">component design</p>
+  <div class="filter" role="group" aria-label="Filter by family">
+    <button type="button" data-fam="all" style="--c:#F4F4F6" aria-pressed="true">All</button>
+    <button type="button" data-fam="action" style="--c:var(--action)" aria-pressed="false">Action</button>
+    <button type="button" data-fam="feedback" style="--c:var(--feedback)" aria-pressed="false">Feedback</button>
+    <button type="button" data-fam="input" style="--c:var(--input)" aria-pressed="false">Input</button>
+    <button type="button" data-fam="choose" style="--c:var(--choose)" aria-pressed="false">Choose</button>
+    <a class="ds" href="design-space.html">Design Space</a>
+  </div>
+</nav>
+
+<main class="gallery" id="gallery" aria-label="Components">
+  <div class="grid" id="grid"></div>
+</main>
+
+<div class="mroot" id="mroot" hidden>
+  <div class="mback" id="mback"></div>
+  <button class="mnav prev" id="mprev" type="button" aria-label="Previous component"><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></svg></button>
+  <button class="mnav next" id="mnext" type="button" aria-label="Next component"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>
+  <section class="mpanel" id="mpanel" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+    <div class="mscroll" id="mscroll"></div>
+    <button class="mclose" id="mclose" type="button" aria-label="Close"><svg viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
+  </section>
+</div>
+
+<script src="shared/quirky.js"></script>
+<script src="components/selectors.js"></script>
+<script src="components/slider.js"></script>
+<script src="components/buttons.js"></script>
+<script src="components/loader.js"></script>
+<script src="components/badges.js"></script>
+<script src="components/navigation.js"></script>
+<script src="components/list.js"></script>
+<script src="components/menu.js"></script>
+<script src="components/toolbar.js"></script>
+<script src="components/text-input.js"></script>
+<script src="shared/design-space.js"></script>
+<script src="shared/cover.js"></script>
+<script>
+(() => {
+'use strict';
+const { FAM, el, registry } = window.Q;
+const $ = s => document.querySelector(s);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- The ten components, in grid reading order ---------- */
+const ORDER = [
+  { id: 'navigation', name: 'Navigation', week: 9, fam: 'choose' },
+  { id: 'buttons', name: 'Buttons', week: 8, fam: 'action' },
+  { id: 'loader', name: 'Loader', week: 1, fam: 'feedback' },
+  { id: 'badges', name: 'Badges & Tooltips', week: 2, fam: 'feedback' },
+  { id: 'selectors', name: 'Selectors', week: 3, fam: 'input' },
+  { id: 'list', name: 'List', week: 5, fam: 'choose' },
+  { id: 'menu', name: 'Menu', week: 6, fam: 'choose' },
+  { id: 'slider', name: 'Slider', week: 4, fam: 'input' },
+  { id: 'toolbar', name: 'Toolbar', week: 7, fam: 'choose' },
+  { id: 'text-input', name: 'Text Input', week: 10, fam: 'input' },
+];
+const COMPS = ORDER.map(o => ({ ...o, ...(registry[o.id] || {}), ready: !!registry[o.id] }));
+const byId = Object.fromEntries(COMPS.map(c => [c.id, c]));
+const famColor = c => FAM[c.fam].flat;
+
+/* ---------- Cards ---------- */
+const grid = $('#grid');
+COMPS.forEach(c => {
+  const card = el('article', 'card');
+  card.dataset.id = c.id; card.dataset.fam = c.fam;
+  card.style.gridArea = c.id;
+  card.style.setProperty('--c', famColor(c));
+  card.tabIndex = 0;
+  card.setAttribute('role', 'button');
+  card.setAttribute('aria-label', `Open ${c.name}`);
+  const stage = el('div', 'card-stage');
+  card.append(stage, el('span', 'card-label', c.name));
+  grid.append(card);
+  if (c.ready) c.api = c.card(stage) || {};
+  else { stage.append(el('div', 'ph', `<b><i></i>${c.name}</b><span>Week ${c.week} · in progress</span>`)); c.api = {}; }
+  card.addEventListener('mouseenter', () => c.api.start && c.api.start());
+  card.addEventListener('mouseleave', () => c.api.stop && c.api.stop());
+  card.addEventListener('click', e => open(c.id, e.detail === 0));
+  card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(c.id, true); } });
+});
+const cardOf = id => grid.querySelector(`.card[data-id="${id}"]`);
+
+/* ---------- Top bar: shows once the cover has scrolled away ---------- */
+const bar = $('#topbar'), cover = $('#cover');
+// shows once half the cover has scrolled away, hides again when scrolling back past that point
+const syncBar = () => bar.classList.toggle('on', cover.getBoundingClientRect().bottom <= cover.offsetHeight / 2);
+addEventListener('scroll', syncBar, { passive: true }); syncBar();
+
+/* ---------- Filter: dims the others, no reflow ---------- */
+let fam = 'all';
+const visible = () => COMPS.filter(c => fam === 'all' || c.fam === fam);
+bar.querySelectorAll('.filter button').forEach(b => b.addEventListener('click', () => {
+  fam = b.dataset.fam;
+  bar.querySelectorAll('.filter button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  grid.querySelectorAll('.card').forEach(cd => cd.classList.toggle('dim', fam !== 'all' && cd.dataset.fam !== fam));
+}));
+
+/* ---------- Label style switch (L) ---------- */
+addEventListener('keydown', e => {
+  if ((e.key === 'l' || e.key === 'L') && !e.metaKey && !e.ctrlKey && mroot.hidden && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) document.body.classList.toggle('label-tip');
+});
+
+/* ---------- Modal ---------- */
+const mroot = $('#mroot'), panel = $('#mpanel'), scroller = $('#mscroll'), back = $('#mback');
+const MORPH_IN = 'cubic-bezier(.3, 1.3, .5, 1)';   // body-style spring, overshoot kept small for a panel this large
+const MORPH_OUT = 'cubic-bezier(.2, .7, .3, 1)';   // settle, no bounce
+let cur = null, closing = false, swapTok = 0, lastFocus = null;
+const navBtns = () => [$('#mprev'), $('#mnext')];
+const settleAll = () => [panel, scroller, back, ...navBtns()].forEach(n => n.getAnimations().forEach(x => x.finish()));
+
+function fill(c) {
+  scroller.scrollTop = 0;
+  scroller.innerHTML = '';
+  const stage = el('div', 'm-stage');
+  stage.append(el('div', 'm-meta', `<h2 id="mtitle">${c.name}</h2><span>${FAM[c.fam].name}</span>`));
+  const host = el('div', 'm-host');
+  stage.append(host);
+  if (c.ready) {
+    // Restart: rebuild the component in place, so its entrance and first states can be seen again
+    const rs = el('button', 'm-restart', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg><span>Restart</span>');
+    rs.type = 'button';
+    rs.setAttribute('aria-label', `Restart ${c.name}`);
+    rs.addEventListener('click', () => {
+      rs.classList.add('spin');
+      host.classList.add('out');
+      setTimeout(() => { host.innerHTML = ''; c.modal(host); host.classList.remove('out'); }, 160);
+    });
+    rs.addEventListener('transitionend', () => { const g = rs.firstChild; g.style.transition = 'none'; rs.classList.remove('spin'); void g.getBoundingClientRect(); g.style.transition = ''; });
+    stage.append(rs);
+  }
+  stage.append(el('p', 'm-more', 'Scroll for the Design Space'));
+  scroller.append(stage);
+  if (c.ready) c.modal(host);
+  else host.append(el('div', 'ph-big', c.name));
+  const ds = el('section', 'm-ds');
+  ds.setAttribute('aria-label', `${c.name} Design Space`);
+  window.Q.smallSpace(ds, c.id, c.name);
+  scroller.append(ds);
+  if (c.ready && c.ds) c.ds(ds);
+  scroller.scrollTop = 0;
+}
+const rectOf = r => ({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+function ghostOf(card, r) {
+  const g = el('div', 'mghost');
+  g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+  const s = card.querySelector('.card-stage').cloneNode(true);
+  s.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+  s.querySelectorAll('input').forEach(n => { n.tabIndex = -1; });
+  g.append(s); g.setAttribute('aria-hidden', 'true');
+  return g;
+}
+function inView(node) { const r = node.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }
+
+// card -> modal: Morph in, 420 ms spring
+function open(id, viaKey = false) {
+  const c = byId[id]; if (!c || closing) return;
+  if (cur) { go(id); return; }
+  const card = cardOf(id);
+  if (c.api.stop) c.api.stop();
+  if (!inView(card)) card.scrollIntoView({ block: 'center' });
+  lastFocus = document.activeElement;
+  cur = id;
+  history.replaceState(null, '', '#' + id);
+  fill(c);
+  const from = card.getBoundingClientRect();
+  mroot.hidden = false;
+  scroller.scrollTop = 0; // always start on the design: a hidden box keeps its old scroll position, so reset it once it is visible
+  document.documentElement.classList.add('locked');
+  const to = panel.getBoundingClientRect();
+  card.classList.add('open');
+  const ghost = ghostOf(card, from);
+  panel.append(ghost);
+  const d = ms => reduce ? 1 : ms;
+  const a = panel.animate([{ ...rectOf(from), borderRadius: '20px', backgroundColor: '#101013' }, { ...rectOf(to), borderRadius: '20px', backgroundColor: '#0A0A0C' }], { duration: d(420), easing: MORPH_IN });
+  a.onfinish = () => ghost.remove();
+  ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d(140), fill: 'forwards' });
+  scroller.animate([{ opacity: 0 }, { opacity: 1 }], { duration: d(240), delay: reduce ? 0 : 160, fill: 'backwards', easing: 'ease' });
+  back.animate([{ opacity: 0 }, { opacity: 1 }], { duration: d(220) });
+  navBtns().forEach(b => b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: d(220), delay: reduce ? 0 : 200, fill: 'backwards' }));
+  mroot.classList.toggle('no-ring', !viaKey);
+  $('#mclose').focus({ preventScroll: true, focusVisible: viaKey });
+}
+
+// modal -> card: Morph out, 220 ms settle, no bounce (can interrupt an opening or a switch)
+function close() {
+  if (!cur || closing) return;
+  closing = true; swapTok++;
+  scroller.style.overflowY = 'hidden'; // stops leftover trackpad momentum
+  settleAll();
+  panel.querySelectorAll('.mghost').forEach(g => g.remove());
+  const card = cardOf(cur);
+  if (!inView(card)) card.scrollIntoView({ block: 'center' });
+  const from = panel.getBoundingClientRect(), to = card.getBoundingClientRect();
+  const ghost = ghostOf(card, to);
+  panel.append(ghost);
+  const d = ms => reduce ? 1 : ms;
+  scroller.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d(90), fill: 'forwards' });
+  ghost.animate([{ opacity: 0 }, { opacity: 1 }], { duration: d(220), easing: 'ease-out', fill: 'forwards' });
+  const a = panel.animate([{ ...rectOf(from), backgroundColor: '#0A0A0C' }, { ...rectOf(to), backgroundColor: '#101013' }], { duration: d(220), easing: MORPH_OUT, fill: 'forwards' });
+  back.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d(220), fill: 'forwards' });
+  navBtns().forEach(b => b.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d(120), fill: 'forwards' }));
+  a.onfinish = () => {
+    card.classList.remove('open');
+    scroller.scrollTop = 0; scroller.style.overflowY = '';
+    mroot.hidden = true;
+    [panel, scroller, back, ...navBtns()].forEach(n => n.getAnimations().forEach(x => x.cancel()));
+    ghost.remove();
+    scroller.innerHTML = '';
+    document.documentElement.classList.remove('locked');
+    history.replaceState(null, '', location.pathname + location.search);
+    (lastFocus && lastFocus.isConnected && lastFocus !== document.body ? lastFocus : card).focus({ preventScroll: true });
+    cur = null; closing = false;
+  };
+}
+
+// switch inside the modal (← →, side arrows); cycles through the filtered set
+function step(dir) {
+  if (!cur || closing) return;
+  const list = visible().length ? visible() : COMPS;
+  let i = list.findIndex(c => c.id === cur);
+  if (i < 0) i = 0;
+  go(list[(i + dir + list.length) % list.length].id, dir);
+}
+function go(id, dir = 1) {
+  if (id === cur || closing || !byId[id]) return;
+  const tok = ++swapTok;
+  cardOf(cur).classList.remove('open');
+  cur = id;
+  cardOf(id).classList.add('open');
+  history.replaceState(null, '', '#' + id);
+  scroller.getAnimations().forEach(x => x.cancel());
+  const out = scroller.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-dir * 40}px)` }], { duration: reduce ? 1 : 140, easing: 'ease-in', fill: 'forwards' });
+  out.onfinish = () => {
+    if (tok !== swapTok) return;
+    fill(byId[id]);
+    out.cancel();
+    scroller.animate([{ opacity: 0, transform: `translateX(${dir * 40}px)` }, { opacity: 1, transform: 'none' }], { duration: reduce ? 1 : 380, easing: 'cubic-bezier(.3, 1.5, .5, 1)' });
+  };
+}
+
+$('#mclose').addEventListener('click', close);
+back.addEventListener('click', close);
+$('#mprev').addEventListener('click', () => step(-1));
+$('#mnext').addEventListener('click', () => step(1));
+addEventListener('keydown', e => {
+  if (!cur) return;
+  if (e.key === 'Tab') mroot.classList.remove('no-ring');
+  if (e.key === 'Escape') { e.preventDefault(); close(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    // leave arrow keys to the focused control (e.g. a slider)
+    if (document.activeElement && document.activeElement.closest('[role="slider"], input[type="text"], textarea')) return;
+    e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1);
+  } else if (e.key === 'Tab') {
+    // keep focus inside the dialog
+    const f = [...mroot.querySelectorAll('button, input, [tabindex="0"]')].filter(n => n.offsetParent !== null && n.tabIndex >= 0);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
+
+/* ---------- Hash links (#selectors) ---------- */
+function fromHash() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  // #all, #action, ... come from the Design Space page's top bar: go to the gallery with that filter on
+  const tab = bar.querySelector(`.filter button[data-fam="${CSS.escape(id)}"]`);
+  if (tab) { tab.click(); $('#gallery').scrollIntoView(); syncBar(); return; }
+  if (byId[id] && id !== cur) open(id);
+}
+addEventListener('hashchange', fromHash);
+
+/* ---------- Draw stickers after fonts load ---------- */
+const draw = () => window.Q.cover(cover);
+draw();
+const ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+// coming back from the Design Space page: be at the gallery, bar in place, before the first paint
+if (bar.querySelector(`.filter button[data-fam="${CSS.escape(location.hash.slice(1))}"]`)) {
+  bar.style.transition = 'none'; fromHash(); bar.getBoundingClientRect(); bar.style.transition = '';
+}
+ready.then(() => { draw(); if (byId[decodeURIComponent(location.hash.slice(1))]) requestAnimationFrame(fromHash); });
+let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 120); });
+})();
+</script>
+</body>
+</html>

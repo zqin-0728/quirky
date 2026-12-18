@@ -1,0 +1,18 @@
+/* Quirky · top bar, shared by the gallery and the Design Space page */
+:root { --side: 96px; --bar-h: 72px; }
+.topbar { position: fixed; z-index: 20; top: 0; left: 0; right: 0; height: var(--bar-h); display: flex; align-items: center; justify-content: space-between; padding: 0 max(var(--side), calc((100% - 1248px) / 2)); background: var(--page); transform: translateY(calc(-100% - 32px)); transition: transform 320ms var(--settle); }
+/* soft edge instead of a line: black fades out over 32px, so cards slide under it */
+.topbar::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 32px; background: linear-gradient(to bottom, var(--page), rgba(0, 0, 0, 0)); pointer-events: none; }
+.topbar.on { transform: none; }
+.tb-title { margin: 0; font: 700 20px/28px var(--font); letter-spacing: -.01em; }
+.filter { display: flex; gap: 4px; }
+.filter :is(button, a) { display: inline-flex; align-items: center; height: 36px; padding: 0 calc(14px - .16em) 0 14px; /* the last letter's own spacing makes up the rest */ border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: 800 13px/20px var(--font); letter-spacing: .16em; text-transform: uppercase; cursor: pointer; transition: background-color 200ms ease, color 200ms ease; }
+.filter :is(button, a):hover { color: var(--text); }
+.filter button:active { /* links do not squash: the page changes mid-press and it would look like a jolt */ transform: scale(1.04, .9); }
+.filter :is(button, a):focus-visible { outline: 2px dashed var(--text); outline-offset: 2px; }
+.filter :is(button, a)[aria-pressed="true"] { background: var(--line); color: #FFF; }
+.tb-title a { color: inherit; text-decoration: none; }
+.tb-title a:focus-visible { outline: 2px dashed var(--text); outline-offset: 4px; }
+.filter a { text-decoration: none; }
+.filter a.ds { margin-left: 12px; }
+.filter a[aria-current] { background: var(--line); color: #FFF; }
